@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>大客車停車・找飯店（Google 地圖即時查詢版）</title>
+<style>
+:root {
+  --desk: #e6ddd0;
+  --bg: #faf6ef;
+  --card: #fffdf9;
+  --ink: #2b2520;
+  --ink2: #6e645a;
+  --line: #e8dfd2;
+  --link: #8a4b2a;
+  --btn: #2b2520;
+  --btn-ink: #faf6ef;
+  --seg: #efe7db;
+  --paper: #fdf0e2;
+  --ok-bg: #e2eedf;
+  --ok: #3f6a3b;
+  --blue-bg: #d6e1ec;
+  --blue: #3d566e;
+  --warn-bg: #fbe9dc;
+  --warn: #8a4424;
+  --app-w: 440px;
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+body {
+  margin: 0;
+  font-family: "Noto Sans TC", -apple-system, BlinkMacSystemFont, "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+  background: var(--desk);
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.desk-wrap {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 20px 12px;
+}
+
+.shell {
+  width: 100%;
+  max-width: var(--app-w);
+  min-height: calc(100vh - 40px);
+  background: var(--bg);
+  border-radius: 30px;
+  border: 7px solid #2b2520;
+  box-shadow: 0 22px 54px rgba(43,37,32,0.2);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+@media (max-width: 520px) {
+  body { background: var(--bg); }
+  .desk-wrap { padding: 0; }
+  .shell {
+    max-width: 100%;
+    min-height: 100vh;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+  }
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: rgba(250, 246, 239, 0.96);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--line);
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.brand h1 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+}
+.brand p {
+  margin: 1px 0 0;
+  font-size: 11.5px;
+  color: var(--ink2);
+}
+
+.content {
+  flex: 1;
+  padding: 14px 14px 28px;
+  overflow-y: auto;
+}
+
+.step-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 13px;
+  margin-bottom: 12px;
+  box-shadow: 0 2px 8px rgba(43,37,32,0.03);
+}
+.step-card.paper {
+  background: var(--paper);
+  border-color: #ebd8c2;
+}
+
+.step-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.step-title {
+  font-size: 16px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.step-num {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--btn);
+  color: var(--btn-ink);
+  font-size: 13px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.input, select {
+  width: 100%;
+  border: 1.5px solid var(--line);
+  background: #fff;
+  color: var(--ink);
+  border-radius: 12px;
+  padding: 10px 12px;
+  font-size: 15px;
+  font-family: inherit;
+  outline: none;
+}
+.input:focus, select:focus { border-color: var(--link); }
+
+.row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.btn {
+  appearance: none;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 700;
+  padding: 8px 13px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  transition: transform 0.1s ease;
+}
+.btn:active { transform: scale(0.96); }
+.btn.dark { background: var(--btn); color: var(--btn-ink); border-color: var(--btn); }
+.btn.accent { background: var(--link); color: #fff; border-color: var(--link); }
+.btn.soft { background: var(--seg); border-color: transparent; }
+.btn.full { width: 100%; padding: 11px 14px; font-size: 15px; }
+
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.chip {
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--seg);
+  color: var(--ink);
+}
+.chip.ok { background: var(--ok-bg); color: var(--ok); }
+.chip.blue { background: var(--blue-bg); color: var(--blue); }
+.chip.warn { background: var(--warn-bg); color: var(--warn); }
+
+.meta {
+  font-size: 12.5px;
+  color: var(--ink2);
+}
+
+.result-item {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  padding: 11px;
+  margin-top: 8px;
+}
+.result-item.selected {
+  border-color: var(--link);
+  background: #fdf6ee;
+}
+.r-name {
+  font-weight: 800;
+  font-size: 15px;
+  margin-bottom: 2px;
+}
+
+.map-box {
+  height: 220px;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  margin-top: 10px;
+  background: #ede6d9;
+  display: none;
+}
+.map-box.show { display: block; }
+
+.status-banner {
+  border-radius: 12px;
+  padding: 9px 11px;
+  font-size: 12.5px;
+  margin-bottom: 10px;
+  border: 1px solid var(--line);
+}
+.status-banner.live {
+  background: var(--ok-bg);
+  color: var(--ok);
+  border-color: #c2dcc0;
+}
+.status-banner.fallback {
+  background: var(--warn-bg);
+  color: var(--warn);
+  border-color: #ecd0bd;
+}
+
+.modal-mask {
+  position: fixed;
+  inset: 0;
+  background: rgba(43,37,32,0.52);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 100;
+}
+.modal-mask.show { display: flex; }
+.modal-sheet {
+  width: 100%;
+  max-width: 400px;
+  background: var(--bg);
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  padding: 16px;
+  box-shadow: 0 20px 50px rgba(43,37,32,0.3);
+}
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 22px;
+  transform: translateX(-50%) translateY(18px);
+  background: #2b2520;
+  color: #faf6ef;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 9px 15px;
+  border-radius: 999px;
+  opacity: 0;
+  pointer-events: none;
+  transition: all 0.2s ease;
+  z-index: 200;
+  max-width: 90%;
+  text-align: center;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+.footer-note {
+  text-align: center;
+  font-size: 11.5px;
+  color: var(--ink2);
+  margin-top: 8px;
+}
+</style>
+</head>
+<body>
+<div class="desk-wrap">
+  <div class="shell">
+    <div class="topbar">
+      <div class="brand">
+        <h1>大客車停車・找飯店</h1>
+        <p>手動輸入地點 → Google 地圖即時查停車場與旅館</p>
+      </div>
+      <button type="button" class="btn soft" id="openKeyBtn">API 設定</button>
+    </div>
+
+    <div class="content">
+      <div id="modeBanner" class="status-banner fallback">
+        目前尚未填入 Google Maps API Key，搜尋會產生<strong>一鍵開啟 Google 地圖即時結果</strong>按鈕；填入你自己的 Key 後，就會直接把即時停車場、距離與飯店電話列在下方。
+      </div>
+
+      <!-- 1. 手動輸入地點 -->
+      <section class="step-card paper">
+        <div class="step-head">
+          <div class="step-title"><span class="step-num">1</span> 手動輸入地點</div>
+          <button type="button" class="btn" id="gpsBtn">目前位置</button>
+        </div>
+        <div class="row" style="margin-bottom:8px;">
+          <input id="placeInput" class="input" placeholder="輸入景點、商圈或地址，例：九份老街、淡水漁人碼頭" />
+        </div>
+        <div class="row" style="margin-bottom:10px;">
+          <select id="radiusSelect" style="width:auto;min-width:128px;">
+            <option value="1000">半徑 1 公里</option>
+            <option value="2000" selected>半徑 2 公里</option>
+            <option value="5000">半徑 5 公里</option>
+          </select>
+          <button type="button" class="btn dark" style="flex:1;" id="searchBtn">查詢 Google 地圖</button>
+        </div>
+        <div class="chip-row" style="margin-top:0;">
+          <button type="button" class="btn soft" style="padding:4px 10px;font-size:12px;" data-quick="淡水漁人碼頭">淡水漁人碼頭</button>
+          <button type="button" class="btn soft" style="padding:4px 10px;font-size:12px;" data-quick="日月潭水社碼頭">日月潭</button>
+          <button type="button" class="btn soft" style="padding:4px 10px;font-size:12px;" data-quick="逢甲夜市">逢甲夜市</button>
+          <button type="button" class="btn soft" style="padding:4px 10px;font-size:12px;" data-quick="安平古堡">安平古堡</button>
+          <button type="button" class="btn soft" style="padding:4px 10px;font-size:12px;" data-quick="花蓮東大門夜市">東大門夜市</button>
+        </div>
+        <div id="mapBox" class="map-box"></div>
+      </section>
+
+      <!-- 2. 附近的大客車停車場 -->
+      <section class="step-card">
+        <div class="step-head">
+          <div class="step-title"><span class="step-num">2</span> 附近的大客車停車場</div>
+          <span class="chip blue" id="parkCount">待查詢</span>
+        </div>
+        <div id="parkAnchorNote" class="meta">輸入地點並按「查詢 Google 地圖」後顯示（點選任一停車場，步驟 3 會改以該停車場為中心重算距離）。</div>
+        <div id="parkList"></div>
+      </section>
+
+      <!-- 3. 附近的旅館 -->
+      <section class="step-card">
+        <div class="step-head">
+          <div class="step-title"><span class="step-num">3</span> 附近的旅館／旅社／民宿</div>
+          <span class="chip ok" id="hotelCount">待查詢</span>
+        </div>
+        <div id="hotelAnchorNote" class="meta">會列出評分、與基準點（或所選停車場）的直線距離，以及可一鍵撥打的電話。</div>
+        <div id="hotelList"></div>
+      </section>
+
+      <div class="footer-note">
+        API Key 僅儲存在你自己的瀏覽器本機，不會上傳到任何第三方伺服器。<br />
+        距離為直線參考值，大車行駛動線與剩餘格位請以現場標誌與 Google 導航為準。
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- API Key Modal -->
+<div id="keyModal" class="modal-mask" role="dialog" aria-modal="true">
+  <div class="modal-sheet">
+    <div class="step-head">
+      <div class="step-title" style="font-size:16px;">Google Maps API Key 設定</div>
+      <button type="button" class="btn soft" id="closeKeyBtn">關閉</button>
+    </div>
+    <p class="meta" style="margin:0 0 8px;">
+      請到 <strong>Google Cloud Console</strong> 建立金鑰並啟用：
+      <br />• <strong>Maps JavaScript API</strong>
+      <br />• <strong>Places API (New)</strong>
+      <br />• <strong>Geocoding API</strong>
+      <br />（建議限制網站來源為 <code>https://iambonniepang-wh.github.io/*</code> 以保護金鑰）
+    </p>
+    <input id="apiKeyInput" class="input" type="password" placeholder="貼上 AIzaSy... 開頭的金鑰" style="margin-bottom:10px;" />
+    <div class="row" style="justify-content:flex-end;">
+      <button type="button" class="btn soft" id="clearKeyBtn">清除金鑰</button>
+      <button type="button" class="btn dark" id="saveKeyBtn">儲存並啟用</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+const KEY_STORE = "coach_gmaps_api_key_v1";
+let gmap = null;
+let gMarkers = [];
+let gReady = false;
+let currentAnchor = null; // { name, lat, lng }
+let selectedParkId = null;
+let lastParks = [];
+
+function getKey() {
+  try { return (localStorage.getItem(KEY_STORE) || "").trim(); } catch (e) { return ""; }
+}
+function setKey(k) {
+  try {
+    if (k) localStorage.setItem(KEY_STORE, k);
+    else localStorage.removeItem(KEY_STORE);
+  } catch (e) {}
+}
+function esc(s) {
+  return String(s == null ? "" : s)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+function toast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(window.__tTimer);
+  window.__tTimer = setTimeout(() => t.classList.remove("show"), 2600);
+}
+function distM(lat1, lon1, lat2, lon2) {
+  const R = 6371000;
+  const r = d => d * Math.PI / 180;
+  const a = Math.sin(r(lat2 - lat1) / 2) ** 2 +
+            Math.cos(r(lat1)) * Math.cos(r(lat2)) * Math.sin(r(lon2 - lon1) / 2) ** 2;
+  return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+}
+function fmtDist(m) {
+  if (m < 1000) return `${m} 公尺・走約 ${Math.max(1, Math.round(m / 70))} 分`;
+  return `${(m / 1000).toFixed(1)} 公里`;
+}
+function gSearchUrl(q) {
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
+}
+function gDirUrl(lat, lng, fallback) {
+  const dest = (lat != null && lng != null) ? `${lat},${lng}` : fallback;
+  return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(dest)}`;
+}
+
+function updateBanner() {
+  const k = getKey();
+  const b = document.getElementById("modeBanner");
+  if (k) {
+    b.className = "status-banner live";
+    b.innerHTML = "已啟用 <strong>Google Maps API 即時模式</strong>：輸入地點即可直接抓出附近大客車停車場、旅館評分、距離與聯絡電話。";
+  } else {
+    b.className = "status-banner fallback";
+    b.innerHTML = "目前尚未填入 Google Maps API Key，搜尋會產生<strong>一鍵開啟 Google 地圖即時結果</strong>按鈕；點右上「API 設定」填入你自己的 Key 後，就會直接列出完整資料與電話。";
+  }
+}
+
+function loadGoogleMapsSdk(apiKey) {
+  return new Promise((resolve, reject) => {
+    if (window.google && window.google.maps && window.google.maps.places) {
+      gReady = true;
+      resolve();
+      return;
+    }
+    const existing = document.getElementById("gmaps-sdk");
+    if (existing) existing.remove();
+    const sc = document.createElement("script");
+    sc.id = "gmaps-sdk";
+    sc.async = true;
+    sc.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(apiKey)}&libraries=places&language=zh-TW&region=TW`;
+    sc.onload = () => {
+      gReady = true;
+      resolve();
+    };
+    sc.onerror = () => reject(new Error("Google Maps SDK 載入失敗，請檢查 API Key 與網址限制設定。"));
+    document.head.appendChild(sc);
+  });
+}
+
+function clearMarkers() {
+  gMarkers.forEach(m => m.setMap(null));
+  gMarkers = [];
+}
+
+function ensureMap(lat, lng) {
+  const box = document.getElementById("mapBox");
+  box.classList.add("show");
+  const pos = { lat, lng };
+  if (!gmap) {
+    gmap = new google.maps.Map(box, {
+      center: pos,
+      zoom: 14,
+      mapTypeControl: false,
+      streetViewControl: false,
+      fullscreenControl: true
+    });
+  } else {
+    gmap.setCenter(pos);
+    gmap.setZoom(14);
+  }
+  return gmap;
+}
+
+function addMarker(lat, lng, title, color) {
+  if (!gmap) return;
+  const m = new google.maps.Marker({
+    map: gmap,
+    position: { lat, lng },
+    title,
+    icon: {
+      path: google.maps.SymbolPath.CIRCLE,
+      scale: 8,
+      fillColor: color,
+      fillOpacity: 0.95,
+      strokeColor: "#fffdf9",
+      strokeWeight: 2
+    }
+  });
+  gMarkers.push(m);
+}
+
+function renderFallbackLinks(query) {
+  document.getElementById("parkCount").textContent = "外部即時";
+  document.getElementById("hotelCount").textContent = "外部即時";
+  document.getElementById("parkAnchorNote").textContent = `目前為免 Key 模式，點下方按鈕直接看「${query}」周邊 Google 地圖即時停車場：`;
+  document.getElementById("hotelAnchorNote").textContent = `點下方按鈕直接看「${query}」周邊 Google 地圖即時飯店、旅館、旅社與民宿（含評分與電話）：`;
+
+  document.getElementById("parkList").innerHTML = `
+    <div class="result-item">
+      <div class="r-name">「${esc(query)}」附近大客車停車場</div>
+      <div class="meta">開啟 Google 地圖查看所有公有、民營、路邊與臨停資訊</div>
+      <div class="chip-row">
+        <a class="btn dark" target="_blank" rel="noopener" href="${esc(gSearchUrl(query + " 大客車停車場"))}">查大客車停車場</a>
+        <a class="btn" target="_blank" rel="noopener" href="${esc(gSearchUrl(query + " 遊覽車 停車場"))}">查遊覽車停車場</a>
+      </div>
+    </div>
+  `;
+
+  document.getElementById("hotelList").innerHTML = `
+    <div class="result-item">
+      <div class="r-name">「${esc(query)}」附近住宿（旅館／旅社／民宿）</div>
+      <div class="meta">直接跳轉 Google 地圖即時名單、距離與一鍵撥號</div>
+      <div class="chip-row">
+        <a class="btn accent" target="_blank" rel="noopener" href="${esc(gSearchUrl(query + " 飯店 旅館"))}">查飯店／旅館</a>
+        <a class="btn" target="_blank" rel="noopener" href="${esc(gSearchUrl(query + " 旅社"))}">查旅社</a>
+        <a class="btn" target="_blank" rel="noopener" href="${esc(gSearchUrl(query + " 民宿"))}">查民宿</a>
+        <a class="btn" target="_blank" rel="noopener" href="${esc(gSearchUrl(query + " 司機寄鋪"))}">查司機寄鋪</a>
+      </div>
+    </div>
+  `;
+}
+
+async function searchPlacesNew(textQuery, anchor, radius, maxResultCount = 10) {
+  const { Place } = await google.maps.importLibrary("places");
+  const request = {
+    textQuery,
+    fields: [
+      "id",
+      "displayName",
+      "formattedAddress",
+      "location",
+      "rating",
+      "userRatingCount",
+      "nationalPhoneNumber",
+      "internationalPhoneNumber"
+    ],
+    locationBias: {
+      center: { lat: anchor.lat, lng: anchor.lng },
+      radius: Number(radius)
+    },
+    language: "zh-TW",
+    region: "tw",
+    maxResultCount
+  };
+  const { places } = await Place.searchByText(request);
+  return (places || [])
+    .filter(p => p.location)
+    .map(p => {
+      const lat = typeof p.location.lat === "function" ? p.location.lat() : p.location.lat;
+      const lng = typeof p.location.lng === "function" ? p.location.lng() : p.location.lng;
+      return {
+        place_id: p.id || `${lat},${lng}`,
+        name: p.displayName || "未命名地點",
+        addr: p.formattedAddress || "",
+        rating: p.rating,
+        ratingsTotal: p.userRatingCount,
+        phone: p.nationalPhoneNumber || p.internationalPhoneNumber || "",
+        lat,
+        lng,
+        d: distM(anchor.lat, anchor.lng, lat, lng)
+      };
+    })
+    .sort((a, b) => a.d - b.d);
+}
+
+function geocodePromise(geocoder, address) {
+  return new Promise((resolve, reject) => {
+    geocoder.geocode({ address, region: "TW" }, (res, status) => {
+      if (status === "OK" && res && res[0]) {
+        const loc = res[0].geometry.location;
+        resolve({ lat: loc.lat(), lng: loc.lng(), label: res[0].formatted_address });
+      } else {
+        reject(new Error("找不到此地點，請試著輸入更完整的地名或地址。"));
+      }
+    });
+  });
+}
+
+async function fetchHotelsAround(anchor, radius) {
+  document.getElementById("hotelCount").textContent = "查詢中…";
+  document.getElementById("hotelAnchorNote").textContent = `基準點：${anchor.name}（半徑 ${(radius / 1000).toFixed(0)} 公里）`;
+  const enriched = await searchPlacesNew("飯店 旅館 旅社 民宿", anchor, radius, 10);
+
+  document.getElementById("hotelCount").textContent = `${enriched.length} 間`;
+  if (!enriched.length) {
+    document.getElementById("hotelList").innerHTML = `<div class="meta">此半徑內查無住宿，可放大半徑再試。</div>`;
+    return;
+  }
+
+  enriched.forEach(h => addMarker(h.lat, h.lng, h.name, "#3f6a3b"));
+
+  document.getElementById("hotelList").innerHTML = enriched.map(h => `
+    <div class="result-item">
+      <div class="r-name">${esc(h.name)}</div>
+      <div class="chip-row" style="margin:3px 0 4px;">
+        <span class="chip ok">距基準 ${esc(fmtDist(h.d))}</span>
+        ${h.rating ? `<span class="chip warn">★ ${esc(h.rating)}${h.ratingsTotal ? ` (${h.ratingsTotal})` : ""}</span>` : ""}
+      </div>
+      <div class="meta">${esc(h.addr)}</div>
+      <div class="chip-row" style="margin-top:7px;">
+        ${h.phone
+          ? `<a class="btn accent" href="tel:${esc(h.phone.replace(/[^0-9+]/g, ""))}">撥打 ${esc(h.phone)}</a>`
+          : `<a class="btn soft" target="_blank" rel="noopener" href="${esc(gSearchUrl(h.name + " " + h.addr))}">Google 看電話</a>`}
+        <a class="btn" target="_blank" rel="noopener" href="${esc(gDirUrl(h.lat, h.lng, h.name))}">導航</a>
+      </div>
+    </div>
+  `).join("");
+}
+
+function renderParkingList(radius) {
+  document.getElementById("parkCount").textContent = `${lastParks.length} 處`;
+  if (!lastParks.length) {
+    document.getElementById("parkList").innerHTML = `<div class="meta">此範圍內找不到明確標註大客車的停車場，可改放大半徑或點 Google 地圖外部搜尋。</div>`;
+    return;
+  }
+  document.getElementById("parkList").innerHTML = lastParks.map(p => `
+    <div class="result-item ${selectedParkId === p.place_id ? "selected" : ""}">
+      <div class="r-name">${esc(p.name)}</div>
+      <div class="chip-row" style="margin:3px 0 4px;">
+        <span class="chip blue">距地點 ${esc(fmtDist(p.d))}</span>
+        ${p.rating ? `<span class="chip warn">★ ${esc(p.rating)}</span>` : ""}
+      </div>
+      <div class="meta">${esc(p.addr)}</div>
+      <div class="chip-row" style="margin-top:7px;">
+        <button type="button" class="btn ${selectedParkId === p.place_id ? "dark" : "soft"}" data-pick-park="${esc(p.place_id)}">以此場找旅館</button>
+        ${p.phone ? `<a class="btn accent" href="tel:${esc(p.phone.replace(/[^0-9+]/g, ""))}">撥打 ${esc(p.phone)}</a>` : ""}
+        <a class="btn" target="_blank" rel="noopener" href="${esc(gDirUrl(p.lat, p.lng, p.name))}">導航</a>
+      </div>
+    </div>
+  `).join("");
+
+  document.querySelectorAll("[data-pick-park]").forEach(btn => {
+    btn.addEventListener("click", async () => {
+      const id = btn.getAttribute("data-pick-park");
+      const target = lastParks.find(x => x.place_id === id);
+      if (!target) return;
+      selectedParkId = id;
+      renderParkingList(radius);
+      toast(`已切換以「${target.name}」為中心查詢旅館`);
+      await fetchHotelsAround({ name: target.name, lat: target.lat, lng: target.lng }, radius);
+    });
+  });
+}
+
+async function runSearch(presetCoords = null) {
+  const q = document.getElementById("placeInput").value.trim();
+  const radius = Number(document.getElementById("radiusSelect").value || 2000);
+  if (!q && !presetCoords) {
+    toast("請先輸入一個地點或按「目前位置」");
+    return;
+  }
+
+  const key = getKey();
+  if (!key) {
+    renderFallbackLinks(q || `${presetCoords.lat.toFixed(4)},${presetCoords.lng.toFixed(4)}`);
+    return;
+  }
+
+  try {
+    document.getElementById("parkCount").textContent = "查詢中…";
+    document.getElementById("hotelCount").textContent = "查詢中…";
+    await loadGoogleMapsSdk(key);
+
+    const geocoder = new google.maps.Geocoder();
+    const anchor = presetCoords
+      ? { name: q || "目前位置", lat: presetCoords.lat, lng: presetCoords.lng }
+      : await (async () => {
+          const g = await geocodePromise(geocoder, q);
+          return { name: q, lat: g.lat, lng: g.lng };
+        })();
+
+    currentAnchor = anchor;
+    selectedParkId = null;
+
+    ensureMap(anchor.lat, anchor.lng);
+    clearMarkers();
+    addMarker(anchor.lat, anchor.lng, anchor.name, "#2b2520");
+
+    // 2. 查大客車停車場（Places API New）
+    const rawParks = await searchPlacesNew("大客車停車場 遊覽車停車場", anchor, radius, 8);
+    lastParks = rawParks.slice(0, 8);
+
+    lastParks.forEach(p => addMarker(p.lat, p.lng, p.name, "#8a4b2a"));
+    document.getElementById("parkAnchorNote").textContent = `以「${anchor.name}」為中心（半徑 ${(radius / 1000).toFixed(0)} 公里），點「以此場找旅館」可重新計算飯店距離：`;
+    renderParkingList(radius);
+
+    // 3. 查附近旅館（預設先以最近的大客車停車場或輸入地點為基準）
+    const hotelAnchor = lastParks.length
+      ? { name: lastParks[0].name, lat: lastParks[0].lat, lng: lastParks[0].lng }
+      : anchor;
+    if (lastParks.length) {
+      selectedParkId = lastParks[0].place_id;
+      renderParkingList(radius);
+    }
+    await fetchHotelsAround(hotelAnchor, radius);
+  } catch (err) {
+    toast(err.message || "查詢失敗，請確認 API Key 與啟用的服務");
+    document.getElementById("parkCount").textContent = "查詢失敗";
+    document.getElementById("hotelCount").textContent = "查詢失敗";
+    renderFallbackLinks(q || "台灣");
+  }
+}
+
+// 事件綁定
+document.getElementById("searchBtn").addEventListener("click", () => runSearch());
+document.getElementById("placeInput").addEventListener("keydown", e => {
+  if (e.key === "Enter") runSearch();
+});
+document.querySelectorAll("[data-quick]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.getElementById("placeInput").value = btn.getAttribute("data-quick");
+    runSearch();
+  });
+});
+document.getElementById("gpsBtn").addEventListener("click", () => {
+  if (!navigator.geolocation) {
+    toast("此裝置不支援 GPS 定位");
+    return;
+  }
+  toast("取得定位中…");
+  navigator.geolocation.getCurrentPosition(
+    pos => {
+      const lat = pos.coords.latitude;
+      const lng = pos.coords.longitude;
+      document.getElementById("placeInput").value = `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+      runSearch({ lat, lng });
+    },
+    () => toast("無法取得定位，請允許瀏覽器位置權限")
+  );
+});
+
+// Key Modal
+const keyModal = document.getElementById("keyModal");
+document.getElementById("openKeyBtn").addEventListener("click", () => {
+  document.getElementById("apiKeyInput").value = getKey();
+  keyModal.classList.add("show");
+});
+document.getElementById("closeKeyBtn").addEventListener("click", () => keyModal.classList.remove("show"));
+keyModal.addEventListener("click", e => { if (e.target === keyModal) keyModal.classList.remove("show"); });
+document.getElementById("saveKeyBtn").addEventListener("click", () => {
+  const k = document.getElementById("apiKeyInput").value.trim();
+  if (!k) { toast("請先貼上有效的 API Key"); return; }
+  setKey(k);
+  updateBanner();
+  keyModal.classList.remove("show");
+  toast("已儲存 API Key，現在可直接即時查詢 Google 地圖！");
+});
+document.getElementById("clearKeyBtn").addEventListener("click", () => {
+  setKey("");
+  updateBanner();
+  keyModal.classList.remove("show");
+  toast("已清除 API Key");
+});
+
+updateBanner();
+</script>
+</body>
+</html>
