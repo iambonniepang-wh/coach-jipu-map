@@ -1,8 +1,0 @@
-{
-  "builtAt": "2026-12-18T17:49:17.304476+00:00",
-  "mode": "offline-seed",
-  "radiusM": 2000,
-  "lotCount": 5,
-  "hotelCount": 1,
-  "note": "推上 GitHub 後會由 Actions 自動抓取觀光署全台合法旅宿（hotel_C_f.json）與 TDX 大客車停車場"
-}
