@@ -309,7 +309,7 @@ body {
     <div class="topbar">
       <div class="brand">
         <h1>大客車停車・找飯店</h1>
-        <p>手動輸入地點 → Google 地圖即時查停車場與旅館</p>
+        <p>輸入地點 → 即時查大客車停車場與旅館</p>
       </div>
       <button type="button" class="btn soft" id="openKeyBtn" style="display:none;">API 設定</button>
     </div>
@@ -320,11 +320,11 @@ body {
       <!-- 1. 手動輸入地點 -->
       <section class="step-card paper">
         <div class="step-head">
-          <div class="step-title"><span class="step-num">1</span> 手動輸入地點</div>
+          <div class="step-title"><span class="step-num">1</span> 輸入地點</div>
           <button type="button" class="btn" id="gpsBtn">目前位置</button>
         </div>
         <div class="row" style="margin-bottom:8px;">
-          <input id="placeInput" class="input" placeholder="輸入景點、商圈或地址，例：九份老街、淡水漁人碼頭" />
+          <input id="placeInput" class="input" placeholder="" />
         </div>
         <div class="row" style="margin-bottom:10px;">
           <select id="radiusSelect" style="width:auto;min-width:128px;">
@@ -332,7 +332,7 @@ body {
             <option value="2000" selected>半徑 2 公里</option>
             <option value="5000">半徑 5 公里</option>
           </select>
-          <button type="button" class="btn dark" style="flex:1;" id="searchBtn">查詢 Google 地圖</button>
+          <button type="button" class="btn dark" style="flex:1;" id="searchBtn">查詢</button>
         </div>
 
         <div id="mapBox" class="map-box"></div>
@@ -344,7 +344,7 @@ body {
           <div class="step-title"><span class="step-num">2</span> 附近的大客車停車場</div>
           <span class="chip blue" id="parkCount">待查詢</span>
         </div>
-        <div id="parkAnchorNote" class="meta">輸入地點並按「查詢 Google 地圖」後顯示（點選任一停車場，步驟 3 會改以該停車場為中心重算距離）。</div>
+        <div id="parkAnchorNote" class="meta">輸入地點並按「查詢」後顯示（點選任一停車場，步驟 3 會改以該停車場為中心重算距離）。</div>
         <div id="parkList"></div>
       </section>
 
@@ -356,6 +356,20 @@ body {
         </div>
         <div id="hotelAnchorNote" class="meta">會列出評分、與基準點（或所選停車場）的直線距離，以及可一鍵撥打的電話。</div>
         <div id="hotelList"></div>
+      </section>
+
+      <!-- 公司共用住過紀錄 -->
+      <section class="step-card" id="stayedSection">
+        <div class="step-head">
+          <div class="step-title" style="font-size:15.5px;">住過紀錄</div>
+          <div class="row" style="gap:6px;">
+            <span class="chip ok" id="stayedCount">0 筆</span>
+            <button type="button" class="btn soft" id="refreshStayedBtn" style="padding:5px 9px;font-size:12px;">重整</button>
+            <button type="button" class="btn soft" id="addStayedManualBtn" style="padding:5px 10px;font-size:12px;">＋新增</button>
+          </div>
+        </div>
+        <input id="stayedFilterInput" class="input" placeholder="篩選景點、停車場、旅館或價錢…" style="margin-bottom:4px;padding:8px 11px;font-size:13.5px;" />
+        <div id="stayedList"></div>
       </section>
 
       <div class="footer-note">
@@ -379,7 +393,7 @@ body {
       <br />• <strong>Geocoding API</strong>
       <br />（建議限制網站來源為 <code>https://iambonniepang-wh.github.io/*</code> 以保護金鑰）
     </p>
-    <input id="apiKeyInput" class="input" type="password" placeholder="貼上 AIzaSy... 開頭的金鑰" style="margin-bottom:10px;" />
+    <input id="apiKeyInput" class="input" type="password" placeholder="AIzaSyDRxMZ5jijmC2RgT533QgPJFvn1-UIrGdU" style="margin-bottom:10px;" />
     <div class="row" style="justify-content:flex-end;">
       <button type="button" class="btn soft" id="clearKeyBtn">清除金鑰</button>
       <button type="button" class="btn dark" id="saveKeyBtn">儲存並啟用</button>
@@ -387,12 +401,46 @@ body {
   </div>
 </div>
 
+<!-- Stayed Record Modal -->
+<div id="stayedModal" class="modal-mask" role="dialog" aria-modal="true">
+  <div class="modal-sheet">
+    <div class="step-head">
+      <div class="step-title" style="font-size:16px;" id="stayedModalTitle">記錄住過的旅館</div>
+      <button type="button" class="btn soft" id="closeStayedBtn">關閉</button>
+    </div>
+    <div style="margin-bottom:8px;">
+      <div class="meta" style="margin-bottom:3px;">景點／停車場</div>
+      <input id="stayedSpotInput" class="input" placeholder="" />
+    </div>
+    <div style="margin-bottom:8px;">
+      <div class="meta" style="margin-bottom:3px;">旅館名稱</div>
+      <input id="stayedHotelInput" class="input" placeholder="" />
+    </div>
+    <div style="margin-bottom:8px;">
+      <div class="meta" style="margin-bottom:3px;">價錢（選填）</div>
+      <input id="stayedPriceInput" class="input" placeholder="" />
+    </div>
+    <div style="margin-bottom:10px;">
+      <div class="meta" style="margin-bottom:3px;">備註（選填）</div>
+      <input id="stayedNoteInput" class="input" placeholder="" />
+    </div>
+    <div class="row" style="justify-content:space-between;">
+      <button type="button" class="btn soft" id="deleteStayedBtn" style="display:none;color:var(--warn);">刪除紀錄</button>
+      <div class="row" style="margin-left:auto;">
+        <button type="button" class="btn soft" id="cancelStayedBtn">取消</button>
+        <button type="button" class="btn dark" id="saveStayedBtn">儲存紀錄</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div id="toast" class="toast"></div>
 
 <script>
-// ↓↓↓ 在這裡貼上你的 Google Maps API 金鑰（引號裡面），司機打開就能直接用，不用再輸入！ ↓↓↓
-const DEFAULT_API_KEY = "AIzaSyDRxMZ5jijmC2RgT533QgPJFvn1-UIrGdU";
-// ↑↑↑ 只要改上面這一行就好（切記保留前後雙引號） ↑↑↑
+// ↓↓↓ 1. 貼上你的 Google Maps API 金鑰（保留前後雙引號） ↓↓↓
+const DEFAULT_API_KEY = "貼上你的API金鑰";
+// ↓↓↓ 2. 貼上 Google Apps Script 部署後的 /exec 網址，就會變成全公司即時共用！ ↓↓↓
+const SHARED_LOG_API_URL = "https://script.google.com/macros/s/AKfycbyft89Bl4nCeyB6miTnfuUcFXvBhUifCVzYWe3iLZMbuzJQHBEXbm3NMibIK2DfVKYk/exec";
 
 const KEY_STORE = "coach_gmaps_api_key_v1";
 let gmap = null;
@@ -401,10 +449,179 @@ let gReady = false;
 let currentAnchor = null; // { name, lat, lng }
 let selectedParkId = null;
 let lastParks = [];
+let lastHotels = [];
+let lastHotelAnchor = null;
+const STAYED_STORE = "coach_stayed_records_v1";
+const DRIVER_STORE = "coach_driver_name_v1";
+let stayedCache = [];
+let editingStayedId = null;
+let editingStayedMeta = null;
+
+function isSharedMode() {
+  return Boolean((SHARED_LOG_API_URL || "").trim() && SHARED_LOG_API_URL.includes("/exec"));
+}
+function loadLocalStayed() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(STAYED_STORE) || "[]");
+    return Array.isArray(raw) ? raw : [];
+  } catch (e) { return []; }
+}
+function saveLocalStayed(list) {
+  try { localStorage.setItem(STAYED_STORE, JSON.stringify(list)); } catch (e) {}
+}
+function todayStr() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+function updateStayedModeNote() {
+  const el = document.getElementById("stayedModeNote");
+  if (!el) return;
+  el.textContent = isSharedMode()
+    ? "已連線公司共用試算表，大家新增的紀錄都能同步看到。"
+    : "目前暫存於本機（填入 Apps Script 網址後即自動切換為全公司共用）。";
+}
+async function fetchStayedRecords() {
+  updateStayedModeNote();
+  if (!isSharedMode()) {
+    stayedCache = loadLocalStayed();
+    renderStayedList();
+    if (lastHotels.length) renderHotelCards();
+    return;
+  }
+  const countEl = document.getElementById("stayedCount");
+  if (countEl) countEl.textContent = "同步中…";
+  try {
+    const res = await fetch(`${SHARED_LOG_API_URL}?t=${Date.now()}`, { method: "GET" });
+    const data = await res.json();
+    if (data && Array.isArray(data.items)) {
+      stayedCache = data.items;
+      saveLocalStayed(stayedCache);
+    } else {
+      throw new Error("回傳格式異常");
+    }
+  } catch (e) {
+    stayedCache = loadLocalStayed();
+    toast("讀取共用紀錄失敗，暫時顯示本機快取");
+  }
+  renderStayedList();
+  if (lastHotels.length) renderHotelCards();
+}
+async function saveStayedRecord(rec) {
+  if (!isSharedMode()) {
+    const list = loadLocalStayed();
+    const idx = list.findIndex(x => x.id === rec.id);
+    if (idx >= 0) list[idx] = rec;
+    else list.unshift(rec);
+    saveLocalStayed(list);
+    stayedCache = list;
+    return true;
+  }
+  const res = await fetch(SHARED_LOG_API_URL, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify({ action: "save", item: rec })
+  });
+  const data = await res.json();
+  if (!data || !data.ok) throw new Error((data && data.error) || "儲存失敗");
+  await fetchStayedRecords();
+  return true;
+}
+async function deleteStayedRecord(id) {
+  if (!isSharedMode()) {
+    const next = loadLocalStayed().filter(x => x.id !== id);
+    saveLocalStayed(next);
+    stayedCache = next;
+    return true;
+  }
+  const res = await fetch(SHARED_LOG_API_URL, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify({ action: "delete", id })
+  });
+  const data = await res.json();
+  if (!data || !data.ok) throw new Error((data && data.error) || "刪除失敗");
+  await fetchStayedRecords();
+  return true;
+}
+function findStayedMatches(spot, hotelName) {
+  const s = (spot || "").trim();
+  const h = (hotelName || "").trim();
+  return stayedCache.filter(r => (r.hotel || "").trim() === h && (!s || (r.spot || "").trim() === s));
+}
+function renderStayedList() {
+  const countEl = document.getElementById("stayedCount");
+  const box = document.getElementById("stayedList");
+  const filterEl = document.getElementById("stayedFilterInput");
+  if (!countEl || !box) return;
+  const kw = (filterEl ? filterEl.value : "").trim().toLowerCase();
+  const filtered = kw
+    ? stayedCache.filter(r =>
+        `${r.spot || ""} ${r.hotel || ""} ${r.price || r.driver || ""} ${r.note || ""}`.toLowerCase().includes(kw)
+      )
+    : stayedCache;
+  countEl.textContent = kw ? `${filtered.length} / ${stayedCache.length} 筆` : `${stayedCache.length} 筆`;
+  if (!filtered.length) {
+    box.innerHTML = `<div class="meta">${kw ? "找不到符合關鍵字的紀錄。" : "尚未有住過紀錄。查完旅館後點「記錄住過」，或按右上「＋新增」。"}</div>`;
+    return;
+  }
+  box.innerHTML = filtered.map(r => `
+    <div class="result-item">
+      <div class="r-name">${esc(r.hotel || "未填旅館")}</div>
+      <div class="chip-row" style="margin:3px 0 4px;">
+        ${r.spot ? `<span class="chip blue">${esc(r.spot)}</span>` : ""}
+        ${(r.price || r.driver) ? `<span class="chip ok">${esc(r.price || r.driver)}</span>` : ""}
+      </div>
+      ${r.note ? `<div class="meta" style="margin-bottom:4px;">${esc(r.note)}</div>` : ""}
+      <div class="chip-row" style="margin-top:6px;">
+        ${r.phone ? `<a class="btn accent" href="tel:${esc(String(r.phone).replace(/[^0-9+]/g, ""))}">撥打 ${esc(r.phone)}</a>` : ""}
+        ${(r.lat != null && r.lng != null && r.lat !== "" && r.lng !== "") ? `<a class="btn" target="_blank" rel="noopener" href="${esc(gDirUrl(r.lat, r.lng, r.hotel))}">導航</a>` : ""}
+        <button type="button" class="btn soft" data-edit-stayed="${esc(r.id)}">編輯</button>
+        <button type="button" class="btn soft" data-del-stayed="${esc(r.id)}" style="color:var(--warn);">刪除</button>
+      </div>
+    </div>
+  `).join("");
+
+  box.querySelectorAll("[data-edit-stayed]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const id = btn.getAttribute("data-edit-stayed");
+      const rec = stayedCache.find(x => x.id === id);
+      if (rec) openStayedModal(rec);
+    });
+  });
+  box.querySelectorAll("[data-del-stayed]").forEach(btn => {
+    btn.addEventListener("click", async () => {
+      const id = btn.getAttribute("data-del-stayed");
+      if (!confirm("確定要刪除這筆住宿紀錄嗎？")) return;
+      try {
+        await deleteStayedRecord(id);
+        renderStayedList();
+        if (lastHotels.length) renderHotelCards();
+        toast("已刪除紀錄");
+      } catch (e) {
+        toast(e.message || "刪除失敗，請稍後再試");
+      }
+    });
+  });
+}
+function openStayedModal(data = {}) {
+  editingStayedId = data.id || null;
+  editingStayedMeta = {
+    phone: data.phone || "",
+    lat: data.lat != null && data.lat !== "" ? Number(data.lat) : null,
+    lng: data.lng != null && data.lng !== "" ? Number(data.lng) : null
+  };
+  document.getElementById("stayedModalTitle").textContent = editingStayedId ? "編輯住宿紀錄" : "記錄住過的旅館";
+  document.getElementById("stayedSpotInput").value = data.spot || (lastHotelAnchor ? lastHotelAnchor.name : "");
+  document.getElementById("stayedHotelInput").value = data.hotel || "";
+  document.getElementById("stayedPriceInput").value = data.price != null ? data.price : (data.driver != null ? data.driver : "");
+  document.getElementById("stayedNoteInput").value = data.note || "";
+  document.getElementById("deleteStayedBtn").style.display = editingStayedId ? "inline-flex" : "none";
+  document.getElementById("stayedModal").classList.add("show");
+}
 
 function getKey() {
   const builtIn = (DEFAULT_API_KEY || "").trim();
-    if (builtIn) return builtIn;
+  if (builtIn) return builtIn;
   try { return (localStorage.getItem(KEY_STORE) || "").trim(); } catch (e) { return ""; }
 }
 function setKey(k) {
@@ -469,7 +686,7 @@ function withTimeout(promise, ms, msg) {
   ]);
 }
 
-  window.gm_authFailure = () => {
+window.gm_authFailure = () => {
   const msg = "Google API 金鑰驗證失敗：請確認 (1) 金鑰貼上完整無多餘空白、(2) 網站限制為 https://iambonniepang-wh.github.io/*、(3) 帳單已連結。";
   const b = document.getElementById("modeBanner");
   b.style.display = "block";
@@ -491,7 +708,7 @@ function loadGoogleMapsSdk(apiKey) {
     }
     const existing = document.getElementById("gmaps-sdk");
     if (existing) existing.remove();
-        window.__gmapsReady = () => {
+    window.__gmapsReady = () => {
       gReady = true;
       resolve();
     };
@@ -639,35 +856,60 @@ function geocodePromise(geocoder, address) {
   );
 }
 
-async function fetchHotelsAround(anchor, radius) {
-  document.getElementById("hotelCount").textContent = "查詢中…";
-  document.getElementById("hotelAnchorNote").textContent = `基準點：${anchor.name}（半徑 ${(radius / 1000).toFixed(0)} 公里）`;
-  const enriched = await searchPlacesNew("飯店 旅館 旅社 民宿", anchor, radius, 10);
-
-  document.getElementById("hotelCount").textContent = `${enriched.length} 間`;
-  if (!enriched.length) {
+function renderHotelCards() {
+  const spotName = lastHotelAnchor ? lastHotelAnchor.name : "";
+  document.getElementById("hotelCount").textContent = `${lastHotels.length} 間`;
+  if (!lastHotels.length) {
     document.getElementById("hotelList").innerHTML = `<div class="meta">此半徑內查無住宿，可放大半徑再試。</div>`;
     return;
   }
-
-  enriched.forEach(h => addMarker(h.lat, h.lng, h.name, "#3f6a3b"));
-
-  document.getElementById("hotelList").innerHTML = enriched.map(h => `
-    <div class="result-item">
+  document.getElementById("hotelList").innerHTML = lastHotels.map((h, idx) => {
+    const matches = findStayedMatches(spotName, h.name);
+    const latest = matches[0] || null;
+    return `
+    <div class="result-item ${latest ? "selected" : ""}">
       <div class="r-name">${esc(h.name)}</div>
       <div class="chip-row" style="margin:3px 0 4px;">
         <span class="chip ok">距基準 ${esc(fmtDist(h.d))}</span>
         ${h.rating ? `<span class="chip warn">★ ${esc(h.rating)}${h.ratingsTotal ? ` (${h.ratingsTotal})` : ""}</span>` : ""}
+        ${latest ? `<span class="chip blue">✓ 住過 ${matches.length} 次</span>` : ""}
       </div>
       <div class="meta">${esc(h.addr)}</div>
+      ${latest && (latest.note || latest.price || latest.driver) ? `<div class="meta" style="color:var(--link);margin-top:3px;">${(latest.price || latest.driver) ? `[${esc(latest.price || latest.driver)}] ` : ""}${esc(latest.note || "")}</div>` : ""}
       <div class="chip-row" style="margin-top:7px;">
         ${h.phone
           ? `<a class="btn accent" href="tel:${esc(h.phone.replace(/[^0-9+]/g, ""))}">撥打 ${esc(h.phone)}</a>`
           : `<a class="btn soft" target="_blank" rel="noopener" href="${esc(gSearchUrl(h.name + " " + h.addr))}">Google 看電話</a>`}
         <a class="btn" target="_blank" rel="noopener" href="${esc(gDirUrl(h.lat, h.lng, h.name))}">導航</a>
+        <button type="button" class="btn ${latest ? "dark" : "soft"}" data-log-hotel="${idx}">${latest ? "＋再記一筆" : "記錄住過"}</button>
       </div>
-    </div>
-  `).join("");
+    </div>`;
+  }).join("");
+
+  document.querySelectorAll("[data-log-hotel]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const h = lastHotels[Number(btn.getAttribute("data-log-hotel"))];
+      if (!h) return;
+      openStayedModal({
+        spot: spotName,
+        hotel: h.name,
+        phone: h.phone || "",
+        lat: h.lat,
+        lng: h.lng,
+        date: todayStr(),
+        note: ""
+      });
+    });
+  });
+}
+
+async function fetchHotelsAround(anchor, radius) {
+  document.getElementById("hotelCount").textContent = "查詢中…";
+  document.getElementById("hotelAnchorNote").textContent = `基準點：${anchor.name}（半徑 ${(radius / 1000).toFixed(0)} 公里）`;
+  lastHotelAnchor = anchor;
+  lastHotels = await searchPlacesNew("飯店 旅館 旅社 民宿", anchor, radius, 10);
+  lastHotels.forEach(h => addMarker(h.lat, h.lng, h.name, "#3f6a3b"));
+  renderHotelCards();
 }
 
 function renderParkingList(radius) {
@@ -816,7 +1058,71 @@ document.getElementById("clearKeyBtn").addEventListener("click", () => {
   toast("已清除 API Key");
 });
 
+// Stayed Modal Events
+const stayedModal = document.getElementById("stayedModal");
+const closeStayed = () => stayedModal.classList.remove("show");
+document.getElementById("addStayedManualBtn").addEventListener("click", () => openStayedModal({ spot: lastHotelAnchor ? lastHotelAnchor.name : (currentAnchor ? currentAnchor.name : "") }));
+document.getElementById("refreshStayedBtn").addEventListener("click", () => fetchStayedRecords());
+document.getElementById("stayedFilterInput").addEventListener("input", () => renderStayedList());
+document.getElementById("closeStayedBtn").addEventListener("click", closeStayed);
+document.getElementById("cancelStayedBtn").addEventListener("click", closeStayed);
+stayedModal.addEventListener("click", e => { if (e.target === stayedModal) closeStayed(); });
+
+document.getElementById("saveStayedBtn").addEventListener("click", async () => {
+  const spot = document.getElementById("stayedSpotInput").value.trim();
+  const hotel = document.getElementById("stayedHotelInput").value.trim();
+  const price = document.getElementById("stayedPriceInput").value.trim();
+  const note = document.getElementById("stayedNoteInput").value.trim();
+  if (!hotel) {
+    toast("請先輸入旅館名稱");
+    return;
+  }
+  const btn = document.getElementById("saveStayedBtn");
+  btn.disabled = true;
+  btn.textContent = "儲存中…";
+  try {
+    const rec = {
+      id: editingStayedId || `st_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      spot,
+      hotel,
+      date: "",
+      driver: price,
+      price,
+      note,
+      phone: editingStayedMeta ? editingStayedMeta.phone : "",
+      lat: editingStayedMeta ? editingStayedMeta.lat : null,
+      lng: editingStayedMeta ? editingStayedMeta.lng : null,
+      updatedAt: new Date().toISOString()
+    };
+    await saveStayedRecord(rec);
+    closeStayed();
+    renderStayedList();
+    if (lastHotels.length) renderHotelCards();
+    toast(editingStayedId ? "已更新住宿紀錄" : "已儲存住宿紀錄");
+  } catch (e) {
+    toast(e.message || "儲存失敗，請稍後再試");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "儲存紀錄";
+  }
+});
+
+document.getElementById("deleteStayedBtn").addEventListener("click", async () => {
+  if (!editingStayedId) return;
+  if (!confirm("確定要刪除這筆住宿紀錄嗎？")) return;
+  try {
+    await deleteStayedRecord(editingStayedId);
+    closeStayed();
+    renderStayedList();
+    if (lastHotels.length) renderHotelCards();
+    toast("已刪除住宿紀錄");
+  } catch (e) {
+    toast(e.message || "刪除失敗，請稍後再試");
+  }
+});
+
 updateBanner();
+fetchStayedRecords();
 </script>
 </body>
 </html>
