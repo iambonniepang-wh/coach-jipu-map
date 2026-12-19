@@ -311,13 +311,11 @@ body {
         <h1>大客車停車・找飯店</h1>
         <p>手動輸入地點 → Google 地圖即時查停車場與旅館</p>
       </div>
-      <button type="button" class="btn soft" id="openKeyBtn">API 設定</button>
+      <button type="button" class="btn soft" id="openKeyBtn" style="display:none;">API 設定</button>
     </div>
 
     <div class="content">
-      <div id="modeBanner" class="status-banner fallback">
-        目前尚未填入 Google Maps API Key，搜尋會產生<strong>一鍵開啟 Google 地圖即時結果</strong>按鈕；填入你自己的 Key 後，就會直接把即時停車場、距離與飯店電話列在下方。
-      </div>
+      <div id="modeBanner" class="status-banner fallback" style="display:none;"></div>
 
       <!-- 1. 手動輸入地點 -->
       <section class="step-card paper">
@@ -336,13 +334,7 @@ body {
           </select>
           <button type="button" class="btn dark" style="flex:1;" id="searchBtn">查詢 Google 地圖</button>
         </div>
-        <div class="chip-row" style="margin-top:0;">
-          <button type="button" class="btn soft" style="padding:4px 10px;font-size:12px;" data-quick="淡水漁人碼頭">淡水漁人碼頭</button>
-          <button type="button" class="btn soft" style="padding:4px 10px;font-size:12px;" data-quick="日月潭水社碼頭">日月潭</button>
-          <button type="button" class="btn soft" style="padding:4px 10px;font-size:12px;" data-quick="逢甲夜市">逢甲夜市</button>
-          <button type="button" class="btn soft" style="padding:4px 10px;font-size:12px;" data-quick="安平古堡">安平古堡</button>
-          <button type="button" class="btn soft" style="padding:4px 10px;font-size:12px;" data-quick="花蓮東大門夜市">東大門夜市</button>
-        </div>
+
         <div id="mapBox" class="map-box"></div>
       </section>
 
@@ -367,7 +359,6 @@ body {
       </section>
 
       <div class="footer-note">
-        API Key 僅儲存在你自己的瀏覽器本機，不會上傳到任何第三方伺服器。<br />
         距離為直線參考值，大車行駛動線與剩餘格位請以現場標誌與 Google 導航為準。
       </div>
     </div>
@@ -399,6 +390,10 @@ body {
 <div id="toast" class="toast"></div>
 
 <script>
+// ↓↓↓ 在這裡貼上你的 Google Maps API 金鑰（引號裡面），司機打開就能直接用，不用再輸入！ ↓↓↓
+const DEFAULT_API_KEY = "貼上你的API金鑰";
+// ↑↑↑ 只要改上面這一行就好（切記保留前後雙引號） ↑↑↑
+
 const KEY_STORE = "coach_gmaps_api_key_v1";
 let gmap = null;
 let gMarkers = [];
@@ -408,6 +403,8 @@ let selectedParkId = null;
 let lastParks = [];
 
 function getKey() {
+  const builtIn = (DEFAULT_API_KEY || "").trim();
+  if (builtIn && builtIn !== "AIzaSyDRxMZ5jijmC2RgT533QgPJFvn1-UIrGdU") return builtIn;
   try { return (localStorage.getItem(KEY_STORE) || "").trim(); } catch (e) { return ""; }
 }
 function setKey(k) {
@@ -452,18 +449,42 @@ function gDirUrl(lat, lng, fallback) {
 function updateBanner() {
   const k = getKey();
   const b = document.getElementById("modeBanner");
+  const keyBtn = document.getElementById("openKeyBtn");
   if (k) {
-    b.className = "status-banner live";
-    b.innerHTML = "已啟用 <strong>Google Maps API 即時模式</strong>：輸入地點即可直接抓出附近大客車停車場、旅館評分、距離與聯絡電話。";
+    // 已設定金鑰時：隱藏綠色提示條與 API 設定鈕，讓司機畫面最乾淨
+    b.style.display = "none";
+    if (keyBtn) keyBtn.style.display = "none";
   } else {
+    b.style.display = "block";
     b.className = "status-banner fallback";
-    b.innerHTML = "目前尚未填入 Google Maps API Key，搜尋會產生<strong>一鍵開啟 Google 地圖即時結果</strong>按鈕；點右上「API 設定」填入你自己的 Key 後，就會直接列出完整資料與電話。";
+    b.innerHTML = "尚未設定 Google 地圖金鑰，搜尋會改為開啟外部 Google 地圖。";
+    if (keyBtn) keyBtn.style.display = "inline-flex";
   }
 }
 
+function withTimeout(promise, ms, msg) {
+  return Promise.race([
+    promise,
+    new Promise((_, reject) => setTimeout(() => reject(new Error(msg)), ms))
+  ]);
+}
+
+window.gm_authFailure = () => {
+  const msg = "Google API 金鑰驗證失敗：請確認 (1) 金鑰貼上完整無多餘空白、(2) 網站限制為 https://iambonniepang-wh.github.io/*、(3) 帳單已連結。";
+  const b = document.getElementById("modeBanner");
+  b.style.display = "block";
+  b.className = "status-banner fallback";
+  b.innerHTML = `<strong>驗證失敗：</strong>${esc(msg)}`;
+  document.getElementById("parkCount").textContent = "金鑰錯誤";
+  document.getElementById("hotelCount").textContent = "金鑰錯誤";
+  document.getElementById("parkAnchorNote").textContent = msg;
+  document.getElementById("hotelAnchorNote").textContent = msg;
+  toast(msg);
+};
+
 function loadGoogleMapsSdk(apiKey) {
-  return new Promise((resolve, reject) => {
-    if (window.google && window.google.maps && window.google.maps.places) {
+  const loadPromise = new Promise((resolve, reject) => {
+    if (window.google && window.google.maps && typeof window.google.maps.importLibrary === "function") {
       gReady = true;
       resolve();
       return;
@@ -473,14 +494,15 @@ function loadGoogleMapsSdk(apiKey) {
     const sc = document.createElement("script");
     sc.id = "gmaps-sdk";
     sc.async = true;
-    sc.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(apiKey)}&libraries=places&language=zh-TW&region=TW`;
+    sc.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(apiKey)}&libraries=places&language=zh-TW&region=TW&loading=async`;
     sc.onload = () => {
       gReady = true;
       resolve();
     };
-    sc.onerror = () => reject(new Error("Google Maps SDK 載入失敗，請檢查 API Key 與網址限制設定。"));
+    sc.onerror = () => reject(new Error("Google Maps SDK 載入失敗，請檢查 API Key 與網路連線。"));
     document.head.appendChild(sc);
   });
+  return withTimeout(loadPromise, 10000, "載入 Google Maps 超時（10秒），請檢查網路或 API Key 設定。");
 }
 
 function clearMarkers() {
@@ -488,12 +510,13 @@ function clearMarkers() {
   gMarkers = [];
 }
 
-function ensureMap(lat, lng) {
+async function ensureMap(lat, lng) {
+  const { Map } = await google.maps.importLibrary("maps");
   const box = document.getElementById("mapBox");
   box.classList.add("show");
   const pos = { lat, lng };
   if (!gmap) {
-    gmap = new google.maps.Map(box, {
+    gmap = new Map(box, {
       center: pos,
       zoom: 14,
       mapTypeControl: false,
@@ -578,7 +601,7 @@ async function searchPlacesNew(textQuery, anchor, radius, maxResultCount = 10) {
     region: "tw",
     maxResultCount
   };
-  const { places } = await Place.searchByText(request);
+  const { places } = await withTimeout(Place.searchByText(request), 10000, "Places 查詢超時（10秒），請確認 Places API (New) 與金鑰限制。");
   return (places || [])
     .filter(p => p.location)
     .map(p => {
@@ -600,16 +623,20 @@ async function searchPlacesNew(textQuery, anchor, radius, maxResultCount = 10) {
 }
 
 function geocodePromise(geocoder, address) {
-  return new Promise((resolve, reject) => {
-    geocoder.geocode({ address, region: "TW" }, (res, status) => {
-      if (status === "OK" && res && res[0]) {
-        const loc = res[0].geometry.location;
-        resolve({ lat: loc.lat(), lng: loc.lng(), label: res[0].formatted_address });
-      } else {
-        reject(new Error("找不到此地點，請試著輸入更完整的地名或地址。"));
-      }
-    });
-  });
+  return withTimeout(
+    new Promise((resolve, reject) => {
+      geocoder.geocode({ address, region: "TW" }, (res, status) => {
+        if (status === "OK" && res && res[0]) {
+          const loc = res[0].geometry.location;
+          resolve({ lat: loc.lat(), lng: loc.lng(), label: res[0].formatted_address });
+        } else {
+          reject(new Error(`定位地點失敗（${status}）：請確認 Geocoding API 已啟用或改輸入完整地址。`));
+        }
+      });
+    }),
+    10000,
+    "定位地點超時（10秒），請檢查 Geocoding API 與金鑰限制。"
+  );
 }
 
 async function fetchHotelsAround(anchor, radius) {
@@ -697,7 +724,8 @@ async function runSearch(presetCoords = null) {
     document.getElementById("hotelCount").textContent = "查詢中…";
     await loadGoogleMapsSdk(key);
 
-    const geocoder = new google.maps.Geocoder();
+    const { Geocoder } = await google.maps.importLibrary("geocoding");
+    const geocoder = new Geocoder();
     const anchor = presetCoords
       ? { name: q || "目前位置", lat: presetCoords.lat, lng: presetCoords.lng }
       : await (async () => {
@@ -708,7 +736,7 @@ async function runSearch(presetCoords = null) {
     currentAnchor = anchor;
     selectedParkId = null;
 
-    ensureMap(anchor.lat, anchor.lng);
+    await ensureMap(anchor.lat, anchor.lng);
     clearMarkers();
     addMarker(anchor.lat, anchor.lng, anchor.name, "#2b2520");
 
@@ -730,10 +758,16 @@ async function runSearch(presetCoords = null) {
     }
     await fetchHotelsAround(hotelAnchor, radius);
   } catch (err) {
-    toast(err.message || "查詢失敗，請確認 API Key 與啟用的服務");
+    const msg = err && err.message ? err.message : "查詢失敗，請確認 API Key 與啟用的服務";
+    toast(msg);
+    const b = document.getElementById("modeBanner");
+    b.style.display = "block";
+    b.className = "status-banner fallback";
+    b.innerHTML = `<strong>查詢發生問題：</strong>${esc(msg)}`;
     document.getElementById("parkCount").textContent = "查詢失敗";
     document.getElementById("hotelCount").textContent = "查詢失敗";
     renderFallbackLinks(q || "台灣");
+    document.getElementById("parkAnchorNote").textContent = `錯誤原因：${msg}`;
   }
 }
 
@@ -741,12 +775,6 @@ async function runSearch(presetCoords = null) {
 document.getElementById("searchBtn").addEventListener("click", () => runSearch());
 document.getElementById("placeInput").addEventListener("keydown", e => {
   if (e.key === "Enter") runSearch();
-});
-document.querySelectorAll("[data-quick]").forEach(btn => {
-  btn.addEventListener("click", () => {
-    document.getElementById("placeInput").value = btn.getAttribute("data-quick");
-    runSearch();
-  });
 });
 document.getElementById("gpsBtn").addEventListener("click", () => {
   if (!navigator.geolocation) {
