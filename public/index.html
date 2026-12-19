@@ -404,7 +404,7 @@ let lastParks = [];
 
 function getKey() {
   const builtIn = (DEFAULT_API_KEY || "").trim();
-  if (builtIn && builtIn !== "AIzaSyDRxMZ5jijmC2RgT533QgPJFvn1-UIrGdU") return builtIn;
+    if (builtIn) return builtIn;
   try { return (localStorage.getItem(KEY_STORE) || "").trim(); } catch (e) { return ""; }
 }
 function setKey(k) {
