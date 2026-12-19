@@ -469,7 +469,7 @@ function withTimeout(promise, ms, msg) {
   ]);
 }
 
-window.gm_authFailure = () => {
+  window.gm_authFailure = () => {
   const msg = "Google API 金鑰驗證失敗：請確認 (1) 金鑰貼上完整無多餘空白、(2) 網站限制為 https://iambonniepang-wh.github.io/*、(3) 帳單已連結。";
   const b = document.getElementById("modeBanner");
   b.style.display = "block";
@@ -491,14 +491,14 @@ function loadGoogleMapsSdk(apiKey) {
     }
     const existing = document.getElementById("gmaps-sdk");
     if (existing) existing.remove();
-    const sc = document.createElement("script");
-    sc.id = "gmaps-sdk";
-    sc.async = true;
-    sc.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(apiKey)}&libraries=places&language=zh-TW&region=TW&loading=async`;
-    sc.onload = () => {
+        window.__gmapsReady = () => {
       gReady = true;
       resolve();
     };
+    const sc = document.createElement("script");
+    sc.id = "gmaps-sdk";
+    sc.async = true;
+    sc.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(apiKey)}&libraries=places&language=zh-TW&region=TW&loading=async&callback=__gmapsReady`;
     sc.onerror = () => reject(new Error("Google Maps SDK 載入失敗，請檢查 API Key 與網路連線。"));
     document.head.appendChild(sc);
   });
